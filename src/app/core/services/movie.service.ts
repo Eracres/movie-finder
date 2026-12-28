@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { forkJoin, map, Observable, of } from 'rxjs';
+import { forkJoin, map, Observable, of, OperatorFunction } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import {
@@ -9,6 +9,7 @@ import {
   GenreOption,
   MovieSearchResponse,
   Movie,
+  FilterOption,
   ProviderOption,
   RUNTIME_RANGES,
   SearchType,
@@ -50,11 +51,13 @@ type TmdbProviderResponse = {
 };
 type TmdbCountry = { iso_3166_1: string; native_name?: string; english_name: string };
 type TmdbLanguage = { iso_639_1: string; name?: string; english_name: string };
+type TmdbCertification = {
+  certification: string;
+  meaning: string;
+  order: number;
+};
 type TmdbCertificationResponse = {
-  certifications: Record<
-    string,
-    { certification: string; meaning: string; order: number }[]
-  >;
+  certifications: Record<string, TmdbCertification[]>;
 };
 
 const MOVIE_GENRE_IDS = new Set([
@@ -164,41 +167,44 @@ export class MovieService {
   getFilterOptions(): Observable<FilterOptions> {
     const params = this.baseParams();
     const providerParams = params.set('watch_region', 'ES');
-    const empty = <T>(value: T) => catchError(() => of(value));
+    const empty = <T>(value: T): OperatorFunction<T, T> =>
+      catchError(() => of(value));
 
     return forkJoin({
       movieGenres: this.http
         .get<TmdbGenreResponse>(`${this.apiUrl}/genre/movie/list`, { params })
-        .pipe(empty({ genres: [] })),
+        .pipe(empty<TmdbGenreResponse>({ genres: [] })),
       tvGenres: this.http
         .get<TmdbGenreResponse>(`${this.apiUrl}/genre/tv/list`, { params })
-        .pipe(empty({ genres: [] })),
+        .pipe(empty<TmdbGenreResponse>({ genres: [] })),
       movieProviders: this.http
         .get<TmdbProviderResponse>(`${this.apiUrl}/watch/providers/movie`, {
           params: providerParams,
         })
-        .pipe(empty({ results: [] })),
+        .pipe(empty<TmdbProviderResponse>({ results: [] })),
       tvProviders: this.http
         .get<TmdbProviderResponse>(`${this.apiUrl}/watch/providers/tv`, {
           params: providerParams,
         })
-        .pipe(empty({ results: [] })),
+        .pipe(empty<TmdbProviderResponse>({ results: [] })),
       countries: this.http
         .get<TmdbCountry[]>(`${this.apiUrl}/configuration/countries`, {
           params,
         })
-        .pipe(empty([] as TmdbCountry[])),
+        .pipe(empty<TmdbCountry[]>([])),
       languages: this.http
         .get<TmdbLanguage[]>(`${this.apiUrl}/configuration/languages`, {
           params,
         })
-        .pipe(empty([] as TmdbLanguage[])),
+        .pipe(empty<TmdbLanguage[]>([])),
       certifications: this.http
         .get<TmdbCertificationResponse>(
           `${this.apiUrl}/certification/movie/list`,
           { params }
         )
-        .pipe(empty({ certifications: {} })),
+        .pipe(
+          empty<TmdbCertificationResponse>({ certifications: {} })
+        ),
     }).pipe(
       map((data) => ({
         genres: [
@@ -214,22 +220,28 @@ export class MovieService {
           ...this.toProviders(data.tvProviders, 'tv'),
         ],
         countries: data.countries
-          .map((c) => ({
+          .map((c: TmdbCountry): FilterOption => ({
             id: c.iso_3166_1,
             label: c.native_name || c.english_name,
           }))
-          .sort((a, b) => a.label.localeCompare(b.label, 'es')),
+          .sort((a: FilterOption, b: FilterOption) =>
+            a.label.localeCompare(b.label, 'es')
+          ),
         languages: data.languages
-          .filter((l) => l.iso_639_1 && l.iso_639_1 !== 'xx')
-          .map((l) => ({
+          .filter((l: TmdbLanguage) => l.iso_639_1 && l.iso_639_1 !== 'xx')
+          .map((l: TmdbLanguage): FilterOption => ({
             id: l.iso_639_1,
             label: l.name || l.english_name,
           }))
-          .sort((a, b) => a.label.localeCompare(b.label, 'es')),
+          .sort((a: FilterOption, b: FilterOption) =>
+            a.label.localeCompare(b.label, 'es')
+          ),
         certifications: (data.certifications.certifications['ES'] ?? [])
           .slice()
-          .sort((a, b) => a.order - b.order)
-          .map((c) => ({
+          .sort(
+            (a: TmdbCertification, b: TmdbCertification) => a.order - b.order
+          )
+          .map((c: TmdbCertification): FilterOption => ({
             id: c.certification,
             label: c.meaning
               ? `${c.certification} — ${c.meaning}`
