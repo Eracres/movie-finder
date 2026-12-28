@@ -1,31 +1,43 @@
 <article class="movie-card">
+  <div class="movie-card__poster-wrapper">
+    <a
+      [routerLink]="detailUrl"
+      [queryParams]="queryParams"
+      class="movie-card__poster-link"
+      [attr.aria-label]="'Ver detalle de ' + movie.title"
+    >
+      <img
+        [src]="posterUrl"
+        [alt]="'Cartel de ' + movie.title"
+        class="movie-card__poster"
+        loading="lazy"
+      />
+    </a>
+
+    <span class="movie-card__badge">
+      {{ movie.media_type === 'movie' ? '🎬 Película' : '📺 Serie' }}
+    </span>
+
+    <button
+      type="button"
+      class="movie-card__favorite"
+      [class.movie-card__favorite--active]="isFavorite"
+      (click)="onToggleFavorite($event)"
+      [attr.aria-label]="
+        (isFavorite ? 'Quitar de favoritos: ' : 'Añadir a favoritos: ') +
+        movie.title
+      "
+      [attr.aria-pressed]="isFavorite"
+    >
+      {{ isFavorite ? '❤️' : '🤍' }}
+    </button>
+  </div>
+
   <a
     [routerLink]="detailUrl"
     [queryParams]="queryParams"
-    class="movie-card__link"
+    class="movie-card__content-link"
   >
-    <div class="movie-card__poster-wrapper">
-      <img
-        [src]="posterUrl"
-        [alt]="movie.title"
-        class="movie-card__poster"
-      />
-
-      <span class="movie-card__badge">
-        {{ movie.media_type === 'movie' ? '🎬 Película' : '📺 Serie' }}
-      </span>
-
-      <button
-        type="button"
-        class="movie-card__favorite"
-        [class.movie-card__favorite--active]="isFavorite"
-        (click)="onToggleFavorite($event)"
-        [attr.aria-label]="isFavorite ? 'Quitar de favoritos' : 'Añadir a favoritos'"
-      >
-        {{ isFavorite ? '❤️' : '🤍' }}
-      </button>
-    </div>
-
     <div class="movie-card__content">
       <h3 class="movie-card__title">{{ movie.title }}</h3>
 

@@ -34,7 +34,14 @@ export class FavoritesComponent implements OnInit {
     this.cdr.detectChanges();
   }
 
-  isFavorite(movieId: number): boolean {
-    return this.favorites.some((movie) => movie.id === movieId);
+  isFavorite(movie: Movie): boolean {
+    return this.favorites.some(
+      (favorite) =>
+        favorite.id === movie.id && favorite.media_type === movie.media_type,
+    );
+  }
+
+  trackMovie(_index: number, movie: Movie): string {
+    return `${movie.media_type}-${movie.id}`;
   }
 }

@@ -1,11 +1,12 @@
 {
   "name": "movie-finder",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
+    "typecheck": "tsc --noEmit -p tsconfig.app.json",
     "test": "ng test",
     "serve:ssr:movie-finder": "node dist/movie-finder/server/server.mjs"
   },
