@@ -1,6 +1,6 @@
 import { ChangeDetectorRef, Component, NgZone, OnInit } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { finalize, take, timeout } from 'rxjs';
 import { MovieService } from '../../../core/services/movie.service';
 import { FavoritesService } from '../../../core/services/favorites.service';
@@ -9,7 +9,7 @@ import { Movie, MediaType } from '../../../core/models/movie.model';
 @Component({
   selector: 'app-movie-detail',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule],
   templateUrl: './movie-detail.component.html',
   styleUrls: ['./movie-detail.component.scss'],
 })
@@ -30,10 +30,10 @@ export class MovieDetailComponent implements OnInit {
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id');
-    const type = (this.route.snapshot.queryParamMap.get('type') ??
-      'movie') as MediaType;
+    const rawType = this.route.snapshot.queryParamMap.get('type') ?? 'movie';
+    const type: MediaType = rawType === 'tv' ? 'tv' : 'movie';
 
-    if (!id) {
+    if (!id || !/^\d+$/.test(id)) {
       this.errorMessage = 'No se encontró el contenido solicitado.';
       this.isLoading = false;
       this.cdr.detectChanges();
@@ -64,7 +64,10 @@ export class MovieDetailComponent implements OnInit {
         next: (movie) => {
           this.ngZone.run(() => {
             this.movie = movie;
-            this.isFavorite = this.favoritesService.isFavorite(movie.id);
+            this.isFavorite = this.favoritesService.isFavorite(
+              movie.id,
+              movie.media_type,
+            );
             this.cdr.detectChanges();
           });
         },
@@ -93,7 +96,10 @@ export class MovieDetailComponent implements OnInit {
     if (!this.movie) return;
 
     this.favoritesService.toggleFavorite(this.movie);
-    this.isFavorite = this.favoritesService.isFavorite(this.movie.id);
+    this.isFavorite = this.favoritesService.isFavorite(
+      this.movie.id,
+      this.movie.media_type,
+    );
     this.cdr.detectChanges();
   }
 }

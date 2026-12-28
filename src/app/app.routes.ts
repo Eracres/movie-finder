@@ -22,4 +22,8 @@ export const routes: Routes = [
         './features/favorites/favorites.component/favorites.component'
       ).then((m) => m.FavoritesComponent),
   },
+  {
+    path: '**',
+    redirectTo: '',
+  },
 ];

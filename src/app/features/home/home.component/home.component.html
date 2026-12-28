@@ -11,6 +11,7 @@
     <button
       type="button"
       [class.active]="searchType === 'movie'"
+      [attr.aria-pressed]="searchType === 'movie'"
       (click)="setSearchType('movie')"
     >
       Películas
@@ -19,6 +20,7 @@
     <button
       type="button"
       [class.active]="searchType === 'tv'"
+      [attr.aria-pressed]="searchType === 'tv'"
       (click)="setSearchType('tv')"
     >
       Series
@@ -27,6 +29,7 @@
     <button
       type="button"
       [class.active]="searchType === 'multi'"
+      [attr.aria-pressed]="searchType === 'multi'"
       (click)="setSearchType('multi')"
     >
       Todo
@@ -34,8 +37,11 @@
   </div>
 
   <form class="search-form" (ngSubmit)="onSearch(1)">
+    <label class="sr-only" for="movie-search">Buscar película o serie</label>
     <input
-      type="text"
+      id="movie-search"
+      type="search"
+      autocomplete="off"
       [(ngModel)]="query"
       name="query"
       placeholder="Busca una película o serie..."
@@ -51,11 +57,11 @@
     </button>
   </form>
 
-  <div *ngIf="isLoading" class="state-box">
+  <div *ngIf="isLoading" class="state-box" role="status" aria-live="polite">
     Cargando resultados...
   </div>
 
-  <div *ngIf="errorMessage && !isLoading" class="state-box state-box--error">
+  <div *ngIf="errorMessage && !isLoading" class="state-box state-box--error" role="alert">
     {{ errorMessage }}
   </div>
 
@@ -74,9 +80,9 @@
 
   <section *ngIf="movies.length > 0" class="movies-grid">
     <app-movie-card
-      *ngFor="let movie of movies"
+      *ngFor="let movie of movies; trackBy: trackMovie"
       [movie]="movie"
-      [isFavorite]="isFavorite(movie.id)"
+      [isFavorite]="isFavorite(movie)"
       (favoriteToggle)="toggleFavorite(movie)"
     ></app-movie-card>
   </section>

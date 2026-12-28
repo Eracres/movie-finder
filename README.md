@@ -1,59 +1,55 @@
-# MovieFinder
+# Movie Finder
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.2.8.
+Aplicación Angular para buscar películas y series usando la API de TMDB. Permite filtrar por tipo, paginar resultados, ver el detalle y guardar favoritos en el navegador.
 
-## Development server
+**Demo:** https://movie-finder-yz9q.vercel.app
 
-To start a local development server, run:
+## Funcionalidades
 
-```bash
-ng serve
-```
+- Búsqueda de películas, series o ambos
+- Normalización de resultados de TMDB
+- Paginación de resultados
+- Páginas de detalle dinámicas
+- Favoritos persistentes con `localStorage`
+- Estado de búsqueda persistente durante la sesión
+- Estados de carga, error y resultados vacíos
+- SSR con Angular
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+## Stack
 
-## Code scaffolding
+- Angular 21
+- TypeScript
+- RxJS
+- SCSS
+- TMDB API
+- Vitest
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+## Desarrollo local
 
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
+Requisitos: Node.js 20 o superior y npm.
 
 ```bash
-ng build
+npm install
+npm start
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+Abre http://localhost:4200 en el navegador.
 
-## Running unit tests
+La clave de TMDB usada por el frontend se configura en `src/environments/environment.ts` y `src/environments/environment.development.ts`. Al ser una aplicación de navegador, esa clave es visible para el cliente; conviene restringirla en TMDB cuando sea posible.
 
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
+## Comprobaciones
 
 ```bash
-ng test
+npm run typecheck
+npm test
+npm run build
 ```
 
-## Running end-to-end tests
+## Estructura
 
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
+```text
+src/app/core/      Modelos y servicios
+src/app/features/  Home, detalle y favoritos
+src/app/shared/    Componentes reutilizables
+src/environments/  Configuración por entorno
 ```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.

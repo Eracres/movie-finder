@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { forkJoin, map, Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
@@ -48,12 +48,14 @@ export class MovieService {
 
     const endpoint = searchType === 'movie' ? 'search/movie' : 'search/tv';
 
+    const params = new HttpParams()
+      .set('api_key', this.apiKey)
+      .set('query', query)
+      .set('page', page)
+      .set('language', 'es-ES');
+
     return this.http
-      .get<TmdbRawResponse>(
-        `${this.apiUrl}/${endpoint}?api_key=${this.apiKey}&query=${encodeURIComponent(
-          query
-        )}&page=${page}&language=es-ES`
-      )
+      .get<TmdbRawResponse>(`${this.apiUrl}/${endpoint}`, { params })
       .pipe(
         map((response) => ({
           page: response.page,
@@ -77,10 +79,12 @@ export class MovieService {
   getMediaDetails(id: string, type: MediaType): Observable<Movie> {
     const endpoint = type === 'tv' ? 'tv' : 'movie';
 
+    const params = new HttpParams()
+      .set('api_key', this.apiKey)
+      .set('language', 'es-ES');
+
     return this.http
-      .get<TmdbRawResult>(
-        `${this.apiUrl}/${endpoint}/${id}?api_key=${this.apiKey}&language=es-ES`
-      )
+      .get<TmdbRawResult>(`${this.apiUrl}/${endpoint}/${id}`, { params })
       .pipe(map((item) => this.normalizeResult(item, type)));
   }
 
@@ -96,16 +100,20 @@ export class MovieService {
     query: string,
     page: number
   ): Observable<MovieSearchResponse> {
+    const params = new HttpParams()
+      .set('api_key', this.apiKey)
+      .set('query', query)
+      .set('page', page)
+      .set('language', 'es-ES');
+
     const movieRequest = this.http.get<TmdbRawResponse>(
-      `${this.apiUrl}/search/movie?api_key=${this.apiKey}&query=${encodeURIComponent(
-        query
-      )}&page=${page}&language=es-ES`
+      `${this.apiUrl}/search/movie`,
+      { params },
     );
 
     const tvRequest = this.http.get<TmdbRawResponse>(
-      `${this.apiUrl}/search/tv?api_key=${this.apiKey}&query=${encodeURIComponent(
-        query
-      )}&page=${page}&language=es-ES`
+      `${this.apiUrl}/search/tv`,
+      { params },
     );
 
     return forkJoin({

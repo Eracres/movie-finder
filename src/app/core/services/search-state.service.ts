@@ -32,14 +32,36 @@ export class SearchStateService {
   getState(): SearchState | null {
     if (!this.canUseStorage) return null;
 
-    const storedState = sessionStorage.getItem(this.storageKey);
+    try {
+      const storedState = sessionStorage.getItem(this.storageKey);
+      if (!storedState) return null;
 
-    return storedState ? JSON.parse(storedState) : null;
+      const parsed: unknown = JSON.parse(storedState);
+      return this.isSearchState(parsed) ? parsed : null;
+    } catch {
+      return null;
+    }
   }
 
   clearState(): void {
     if (!this.canUseStorage) return;
 
     sessionStorage.removeItem(this.storageKey);
+  }
+
+  private isSearchState(value: unknown): value is SearchState {
+    if (!value || typeof value !== 'object') return false;
+
+    const state = value as Partial<SearchState>;
+    return (
+      typeof state.query === 'string' &&
+      (state.searchType === 'movie' ||
+        state.searchType === 'tv' ||
+        state.searchType === 'multi') &&
+      Array.isArray(state.movies) &&
+      typeof state.currentPage === 'number' &&
+      typeof state.totalPages === 'number' &&
+      typeof state.hasSearched === 'boolean'
+    );
   }
 }

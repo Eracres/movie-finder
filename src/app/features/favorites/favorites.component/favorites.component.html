@@ -19,9 +19,9 @@
 
   <section *ngIf="favorites.length > 0" class="favorites__grid">
     <app-movie-card
-      *ngFor="let movie of favorites"
+      *ngFor="let movie of favorites; trackBy: trackMovie"
       [movie]="movie"
-      [isFavorite]="isFavorite(movie.id)"
+      [isFavorite]="isFavorite(movie)"
       (favoriteToggle)="toggleFavorite(movie)"
     ></app-movie-card>
   </section>
