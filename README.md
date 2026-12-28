@@ -7,6 +7,8 @@ Aplicación Angular para buscar películas y series usando la API de TMDB. Permi
 ## Funcionalidades
 
 - Búsqueda de películas, series o ambos
+- Exploración con filtros avanzados: fecha o década, país de origen, idioma original, duración, géneros, nota y votos mínimos, orden, plataforma en España, edad recomendada, estado de serie, póster y contenido adulto
+- Filtros guardados en la URL para compartir búsquedas
 - Normalización de resultados de TMDB
 - Paginación de resultados
 - Páginas de detalle dinámicas
