@@ -3,59 +3,228 @@
     <p class="home__eyebrow">Angular + TMDB API</p>
     <h1 class="home__title">Encuentra tu próxima película o serie favorita</h1>
     <p class="home__subtitle">
-      Busca películas y series, explora resultados y guarda tus favoritas.
+      Busca por título o explora con filtros por fecha, país, duración,
+      género, plataforma y mucho más.
     </p>
   </div>
 
-  <div class="search-type">
-    <button
-      type="button"
-      [class.active]="searchType === 'movie'"
-      [attr.aria-pressed]="searchType === 'movie'"
-      (click)="setSearchType('movie')"
-    >
+  <div class="search-type" role="group" aria-label="Tipo de contenido">
+    <button type="button" [class.active]="searchType === 'movie'"
+      [attr.aria-pressed]="searchType === 'movie'" (click)="setSearchType('movie')">
       Películas
     </button>
-
-    <button
-      type="button"
-      [class.active]="searchType === 'tv'"
-      [attr.aria-pressed]="searchType === 'tv'"
-      (click)="setSearchType('tv')"
-    >
+    <button type="button" [class.active]="searchType === 'tv'"
+      [attr.aria-pressed]="searchType === 'tv'" (click)="setSearchType('tv')">
       Series
     </button>
-
-    <button
-      type="button"
-      [class.active]="searchType === 'multi'"
-      [attr.aria-pressed]="searchType === 'multi'"
-      (click)="setSearchType('multi')"
-    >
+    <button type="button" [class.active]="searchType === 'multi'"
+      [attr.aria-pressed]="searchType === 'multi'" (click)="setSearchType('multi')">
       Todo
     </button>
   </div>
 
   <form class="search-form" (ngSubmit)="onSearch(1)">
     <label class="sr-only" for="movie-search">Buscar película o serie</label>
-    <input
-      id="movie-search"
-      type="search"
-      autocomplete="off"
-      [(ngModel)]="query"
-      name="query"
-      placeholder="Busca una película o serie..."
-      class="search-form__input"
-    />
-
-    <button
-      type="submit"
-      class="search-form__button"
-      [disabled]="isLoading"
-    >
+    <input id="movie-search" type="search" autocomplete="off"
+      [(ngModel)]="query" name="query"
+      placeholder="Busca una película o serie... o explora con filtros"
+      class="search-form__input" />
+    <button type="submit" class="search-form__button" [disabled]="isLoading">
       {{ isLoading ? 'Buscando...' : 'Buscar' }}
     </button>
   </form>
+
+  <div class="filters-bar">
+    <button type="button" class="filters-toggle"
+      [attr.aria-expanded]="filtersOpen" aria-controls="filters-panel"
+      (click)="filtersOpen = !filtersOpen">
+      🎛️ Filtros
+      <span *ngIf="activeFilterCount" class="filters-toggle__count">
+        {{ activeFilterCount }}
+      </span>
+      <span aria-hidden="true">{{ filtersOpen ? '▲' : '▼' }}</span>
+    </button>
+    <button *ngIf="hasFilters" type="button" class="filters-clear"
+      (click)="clearFilters()">
+      Limpiar filtros
+    </button>
+  </div>
+
+  <div *ngIf="hasFilters" class="active-chips" aria-label="Filtros activos">
+    <span *ngIf="filters.decade" class="chip">Década {{ filters.decade }}</span>
+    <span *ngIf="!filters.decade && (filters.yearFrom || filters.yearTo)" class="chip">
+      {{ filters.yearFrom || '…' }}–{{ filters.yearTo || '…' }}
+    </span>
+    <span *ngIf="filters.country" class="chip">{{ countryName(filters.country) }}</span>
+    <span *ngIf="filters.language" class="chip">Idioma: {{ languageName(filters.language) }}</span>
+    <span *ngIf="filters.runtime" class="chip">{{ runtimeLabel() }}</span>
+    <span *ngFor="let id of filters.genreIds" class="chip">{{ genreName(id) }}</span>
+    <span *ngIf="filters.minRating > 0" class="chip">⭐ ≥ {{ filters.minRating }}</span>
+    <span *ngIf="filters.minVotes > 0" class="chip">{{ filters.minVotes }}+ votos</span>
+    <span *ngFor="let id of filters.providerIds" class="chip">{{ providerName(id) }}</span>
+    <span *ngIf="filters.certification" class="chip">Edad ≤ {{ filters.certification }}</span>
+    <span *ngIf="filters.onlyWithPoster" class="chip">Solo con póster</span>
+  </div>
+
+  <form *ngIf="filtersOpen" id="filters-panel" class="filters-panel"
+    (ngSubmit)="applyFilters()">
+    <div class="filters-grid">
+      <fieldset>
+        <legend>Fecha</legend>
+        <label for="year-from">Desde</label>
+        <input id="year-from" type="number" name="yearFrom" min="1900"
+          [max]="currentYear + 2" [(ngModel)]="filters.yearFrom"
+          placeholder="1990" />
+        <label for="year-to">Hasta</label>
+        <input id="year-to" type="number" name="yearTo" min="1900"
+          [max]="currentYear + 2" [(ngModel)]="filters.yearTo"
+          placeholder="2026" />
+        <label for="decade">O década</label>
+        <select id="decade" name="decade" [(ngModel)]="filters.decade">
+          <option [ngValue]="null">Todas</option>
+          <option *ngFor="let decade of decades" [ngValue]="decade">
+            Años {{ decade }}
+          </option>
+        </select>
+      </fieldset>
+
+      <fieldset>
+        <legend>Nacionalidad e idioma</legend>
+        <label for="country">País de origen</label>
+        <select id="country" name="country" [(ngModel)]="filters.country">
+          <option value="">Todos</option>
+          <option *ngFor="let country of options?.countries" [value]="country.id">
+            {{ country.label }}
+          </option>
+        </select>
+        <label for="language">Idioma original</label>
+        <select id="language" name="language" [(ngModel)]="filters.language">
+          <option value="">Todos</option>
+          <option *ngFor="let language of options?.languages" [value]="language.id">
+            {{ language.label }}
+          </option>
+        </select>
+      </fieldset>
+
+      <fieldset>
+        <legend>Duración{{ searchType === 'tv' ? ' del episodio' : '' }}</legend>
+        <label class="radio" *ngFor="let option of runtimeOptions">
+          <input type="radio" name="runtime" [value]="option.value"
+            [(ngModel)]="filters.runtime" />
+          {{ option.label }}
+        </label>
+        <label class="radio">
+          <input type="radio" name="runtime" value=""
+            [(ngModel)]="filters.runtime" />
+          Cualquiera
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Valoración</legend>
+        <label for="min-rating">Nota mínima: {{ filters.minRating }}</label>
+        <input id="min-rating" type="range" name="minRating" min="0" max="9"
+          step="0.5" [(ngModel)]="filters.minRating" />
+        <label for="min-votes">Votos mínimos</label>
+        <select id="min-votes" name="minVotes" [(ngModel)]="filters.minVotes">
+          <option [ngValue]="0">Sin mínimo</option>
+          <option [ngValue]="50">50+</option>
+          <option [ngValue]="200">200+</option>
+          <option [ngValue]="1000">1.000+</option>
+          <option [ngValue]="5000">5.000+</option>
+        </select>
+      </fieldset>
+
+      <fieldset>
+        <legend>Orden y edad</legend>
+        <label for="sort">Ordenar por</label>
+        <select id="sort" name="sort" [(ngModel)]="filters.sort">
+          <option *ngFor="let option of sortOptions" [value]="option.value">
+            {{ option.label }}
+          </option>
+        </select>
+        <label for="certification">Edad recomendada máxima (España)</label>
+        <select id="certification" name="certification"
+          [(ngModel)]="filters.certification">
+          <option value="">Todas</option>
+          <option *ngFor="let cert of options?.certifications" [value]="cert.id">
+            {{ cert.label }}
+          </option>
+        </select>
+        <ng-container *ngIf="searchType !== 'movie'">
+          <label for="tv-status">Estado de la serie</label>
+          <select id="tv-status" name="tvStatus" [(ngModel)]="filters.tvStatus">
+            <option value="">Todos</option>
+            <option *ngFor="let status of tvStatusOptions" [value]="status.id">
+              {{ status.label }}
+            </option>
+          </select>
+        </ng-container>
+      </fieldset>
+
+      <fieldset>
+        <legend>Extras</legend>
+        <label class="check">
+          <input type="checkbox" name="onlyWithPoster"
+            [(ngModel)]="filters.onlyWithPoster" />
+          Solo con póster
+        </label>
+        <label class="check">
+          <input type="checkbox" name="includeAdult"
+            [(ngModel)]="filters.includeAdult" />
+          Incluir contenido adulto
+        </label>
+      </fieldset>
+    </div>
+
+    <fieldset class="filters-wide">
+      <legend>Géneros</legend>
+      <div class="chip-group">
+        <button *ngFor="let genre of visibleGenres" type="button"
+          class="chip-button"
+          [class.active]="filters.genreIds.includes(genre.id)"
+          [attr.aria-pressed]="filters.genreIds.includes(genre.id)"
+          (click)="toggleGenre(genre.id)">
+          {{ genre.name }}
+        </button>
+        <span *ngIf="!options" class="filters-loading">Cargando géneros…</span>
+      </div>
+    </fieldset>
+
+    <fieldset class="filters-wide">
+      <legend>Plataforma en España</legend>
+      <div class="chip-group">
+        <button *ngFor="let provider of visibleProviders" type="button"
+          class="chip-button"
+          [class.active]="filters.providerIds.includes(provider.id)"
+          [attr.aria-pressed]="filters.providerIds.includes(provider.id)"
+          (click)="toggleProvider(provider.id)">
+          {{ provider.name }}
+        </button>
+        <span *ngIf="!options" class="filters-loading">Cargando plataformas…</span>
+      </div>
+    </fieldset>
+
+    <div class="filters-actions">
+      <button type="submit" class="search-form__button" [disabled]="isLoading">
+        Aplicar filtros
+      </button>
+      <button type="button" class="filters-clear" (click)="clearFilters()">
+        Limpiar
+      </button>
+    </div>
+  </form>
+
+  <p *ngIf="searchModeHint" class="filters-hint" role="note">
+    Con búsqueda por título, duración, plataforma, edad y estado de serie no se
+    pueden aplicar; borra el texto para explorar con todos los filtros.
+  </p>
+
+  <p *ngIf="hasSearched && !isLoading && !errorMessage" class="results-count"
+    role="status" aria-live="polite">
+    {{ totalResults | number }} resultados
+    <ng-container *ngIf="query.trim()">para «{{ query.trim() }}»</ng-container>
+  </p>
 
   <div *ngIf="isLoading" class="state-box" role="status" aria-live="polite">
     Cargando resultados...
@@ -65,44 +234,25 @@
     {{ errorMessage }}
   </div>
 
-  <div
-    *ngIf="hasSearched && !isLoading && !errorMessage && movies.length === 0"
-    class="state-box"
-  >
-    No se encontraron resultados para tu búsqueda.
-  </div>
-
-  <div *ngIf="!hasSearched && !isLoading" class="empty-hero">
-    <div class="empty-hero__icon">🎬</div>
-    <h2>Empieza escribiendo el título de una película o serie</h2>
-    <p>Busca por nombre y descubre detalles, puntuaciones y más.</p>
+  <div *ngIf="hasSearched && !isLoading && !errorMessage && movies.length === 0"
+    class="state-box">
+    No se encontraron resultados. Prueba a relajar algún filtro.
   </div>
 
   <section *ngIf="movies.length > 0" class="movies-grid">
-    <app-movie-card
-      *ngFor="let movie of movies; trackBy: trackMovie"
-      [movie]="movie"
-      [isFavorite]="isFavorite(movie)"
-      (favoriteToggle)="toggleFavorite(movie)"
-    ></app-movie-card>
+    <app-movie-card *ngFor="let movie of movies; trackBy: trackMovie"
+      [movie]="movie" [isFavorite]="isFavorite(movie)"
+      (favoriteToggle)="toggleFavorite(movie)"></app-movie-card>
   </section>
 
-  <div *ngIf="movies.length > 0" class="pagination">
-    <button
-      type="button"
-      (click)="previousPage()"
-      [disabled]="currentPage === 1 || isLoading"
-    >
+  <div *ngIf="movies.length > 0 && totalPages > 1" class="pagination">
+    <button type="button" (click)="previousPage()"
+      [disabled]="currentPage === 1 || isLoading">
       Anterior
     </button>
-
     <span>Página {{ currentPage }} de {{ totalPages }}</span>
-
-    <button
-      type="button"
-      (click)="nextPage()"
-      [disabled]="currentPage === totalPages || isLoading"
-    >
+    <button type="button" (click)="nextPage()"
+      [disabled]="currentPage >= totalPages || isLoading">
       Siguiente
     </button>
   </div>

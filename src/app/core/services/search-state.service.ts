@@ -1,6 +1,10 @@
 import { isPlatformBrowser } from '@angular/common';
 import { Inject, Injectable, PLATFORM_ID } from '@angular/core';
-import { Movie, SearchType } from '../models/movie.model';
+import {
+  DiscoverFilters,
+  Movie,
+  SearchType,
+} from '../models/movie.model';
 
 type SearchState = {
   query: string;
@@ -8,6 +12,8 @@ type SearchState = {
   movies: Movie[];
   currentPage: number;
   totalPages: number;
+  totalResults?: number;
+  filters?: DiscoverFilters;
   hasSearched: boolean;
 };
 
